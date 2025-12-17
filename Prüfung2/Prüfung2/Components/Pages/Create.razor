@@ -1,0 +1,105 @@
+﻿@page "/Create"
+@using Prüfung2.Models
+@using Microsoft.EntityFrameworkCore
+@inject MyDbContext Db
+@inject NavigationManager Nav
+
+<h3>Neuen Stundenplan-Eintrag erstellen</h3>
+
+@* @if (isLoading)
+{
+    <p>Lade Referenzdaten…</p>
+}
+else
+{
+    <EditForm OnValidSubmit="@OnSave">
+        <div class="mb-2">
+            <label class="form-label">Klasse</label>
+            <select class="form-select" @bind="model.KlasseId">
+                <option value="0">-- wählen --</option>
+                @foreach (var k in klassen) { <option value="@k.KlasseId">@k.Bezeichnung</option> }
+            </select>
+        </div>
+
+        <div class="mb-2">
+            <label class="form-label">Lehrer</label>
+            <select class="form-select" @bind="model.LehrerId">
+                <option value="0">-- wählen --</option>
+                @foreach (var l in lehrer) { <option value="@l.LehrerId">@l.Name</option> }
+            </select>
+        </div>
+
+        <div class="mb-2">
+            <label class="form-label">Schulzimmer</label>
+            <select class="form-select" @bind="model.SchulzimmerId">
+                <option value="0">-- wählen --</option>
+                @foreach (var r in raeume) { <option value="@r.SchulzimmerId">@r.Raum</option> }
+            </select>
+        </div>
+
+        <div class="mb-2">
+            <label class="form-label">Datum</label>
+            <input class="form-control" type="date" @bind="datumStr" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Uhrzeit</label>
+            <input class="form-control" type="time" @bind="uhrzeitStr" />
+        </div>
+
+        <div>
+            <button class="btn btn-primary" type="button" @onclick="OnSave">Speichern</button>
+            <button class="btn btn-secondary ms-2" type="button" @onclick='() => Nav.NavigateTo("/stundenplan")'>Abbrechen</button>
+        </div>
+
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="text-danger mt-2">@error</div>
+        }
+    </EditForm>
+}
+
+@code {
+    Stundenplan model = new();
+    List<Klasse> klassen = new();
+    List<Lehrer> lehrer = new();
+    List<Schulzimmer> raeume = new();
+    bool isLoading = true;
+    string datumStr = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+    string uhrzeitStr = TimeOnly.FromDateTime(DateTime.Now).ToString("HH:mm");
+    string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        klassen = await Db.Klasses.OrderBy(k => k.Bezeichnung).ToListAsync();
+        lehrer = await Db.Lehrers.OrderBy(l => l.Name).ToListAsync();
+        raeume = await Db.Schulzimmers.OrderBy(r => r.Raum).ToListAsync();
+        isLoading = false;
+    }
+
+    async Task OnSave()
+    {
+        error = null;
+
+        if (model.KlasseId == 0 || model.LehrerId == 0 || model.SchulzimmerId == 0)
+        {
+            error = "Bitte Klasse, Lehrer und Raum auswählen.";
+            return;
+        }
+
+        try
+        {
+            model.Datum = DateOnly.Parse(datumStr);
+            model.Uhrzeit = TimeOnly.Parse(uhrzeitStr);
+
+            Db.Stundenplans.Add(model);
+            await Db.SaveChangesAsync();
+
+            Nav.NavigateTo("/stundenplan");
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+}

@@ -1,0 +1,96 @@
+﻿@page "/Delete"
+@using Prüfung2.Models
+@using Microsoft.EntityFrameworkCore
+@inject MyDbContext Db
+@inject NavigationManager Nav
+@attribute [SupplyParameterFromQuery(Name = "id")]
+
+<h3>Stundenplan-Eintrag löschen</h3>
+
+@if (isLoading)
+{
+    <p>Lade…</p>
+}
+else if (notFound)
+{
+    <div class="alert alert-warning">Eintrag nicht gefunden.</div>
+}
+else
+{
+    <div class="card p-3 mb-3">
+        <p><strong>Datum:</strong> @item.Datum.ToString("yyyy-MM-dd") &nbsp; <strong>Uhrzeit:</strong> @item.Uhrzeit.ToString("HH:mm")</p>
+        <p><strong>Klasse:</strong> @item.Klasse?.Bezeichnung &nbsp; <strong>Lehrer:</strong> @item.Lehrer?.Name &nbsp; <strong>Raum:</strong> @item.Schulzimmer?.Raum</p>
+
+        <div>
+            <button class="btn btn-danger" @onclick="OnDelete" disabled="@isDeleting">Löschen</button>
+            <button class="btn btn-secondary ms-2" @onclick='() => Nav.NavigateTo("/stundenplan")' disabled="@isDeleting">Abbrechen</button>
+        </div>
+
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="text-danger mt-2">@error</div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public int id { get; set; }
+
+    Stundenplan? item;
+    bool isLoading = true;
+    bool notFound = false;
+    bool isDeleting = false;
+    string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            item = await Db.Stundenplans
+                .Include(s => s.Lehrer)
+                .Include(s => s.Klasse)
+                .Include(s => s.Schulzimmer)
+                .FirstOrDefaultAsync(s => s.StundenplanId == id);
+
+            if (item == null)
+            {
+                notFound = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    async Task OnDelete()
+    {
+        if (item == null) return;
+
+        isDeleting = true;
+        error = null;
+
+        try
+        {
+            Db.Stundenplans.Remove(item);
+            await Db.SaveChangesAsync();
+            Nav.NavigateTo("/stundenplan");
+        }
+        catch (DbUpdateException dbEx)
+        {
+            error = "Löschen fehlgeschlagen: " + dbEx.Message;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            isDeleting = false;
+        }
+    }
+}

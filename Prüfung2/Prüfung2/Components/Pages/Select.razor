@@ -1,0 +1,37 @@
+﻿@page "/select"
+@using Prüfung2.Models
+@using Microsoft.EntityFrameworkCore
+@rendermode InteractiveServer
+
+<PageTitle>Select</PageTitle>
+
+<button class="btn btn-primary" @onclick="SelectAll">Select all</button>
+
+@* @if (buechers == null)
+{
+    <p>Daten noch nicht geladen</p>
+}
+else
+{
+    @foreach (var item in buechers)
+    {
+        <h2>@item.BuchId , @item.Titel</h2>
+    }
+}
+
+@code {
+    private List<Buecher> buechers;
+    [Inject] private MyDbContext myDbContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Beim Start Daten laden (optional)
+        buechers = await myDbContext.Buechers.ToListAsync();
+    }
+
+    private async Task SelectAll()
+    {
+        buechers = await myDbContext.Buechers.ToListAsync();
+    }
+}
+*/

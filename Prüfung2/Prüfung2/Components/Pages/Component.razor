@@ -1,0 +1,67 @@
+﻿@page "/component"
+@using Prüfung2.Models
+@using Microsoft.EntityFrameworkCore
+@rendermode InteractiveServer
+
+<h3>Stundenplan – Übersicht</h3>
+
+<button class="btn btn-primary mb-2" @onclick="LoadData">Aktualisieren</button>
+
+@if (stundenplans == null)
+{
+    <p>Daten werden geladen…</p>
+}
+else if (!stundenplans.Any())
+{
+    <p>Keine Einträge vorhanden.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Klasse</th>
+                <th>Lehrer</th>
+                <th>Schulzimmer</th>
+                <th>Datum</th>
+                <th>Uhrzeit</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in stundenplans)
+            {
+                <tr>
+                    <td>@s.StundenplanId</td>
+                    <td>@s.Klasse?.Bezeichnung</td>
+                    <td>@s.Lehrer?.Name</td>
+                    <td>@s.Schulzimmer?.Raum</td>
+                    <td>@s.Datum.ToString("yyyy-MM-dd")</td>
+                    <td>@s.Uhrzeit.ToString("HH:mm")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Stundenplan> stundenplans;
+
+    [Inject] private MyDbContext myDbContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        // Lädt Stundenplan-Einträge inkl. Navigationseigenschaften
+        stundenplans = await myDbContext.Stundenplans
+            .Include(s => s.Klasse)
+            .Include(s => s.Lehrer)
+            .Include(s => s.Schulzimmer)
+            .OrderBy(s => s.Datum).ThenBy(s => s.Uhrzeit)
+            .ToListAsync();
+    }
+}

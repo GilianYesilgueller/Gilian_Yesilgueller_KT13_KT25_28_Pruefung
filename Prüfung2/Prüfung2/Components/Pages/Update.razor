@@ -1,0 +1,165 @@
+﻿@page "Update"
+@using Prüfung2.Models
+@using Microsoft.EntityFrameworkCore
+@inject MyDbContext Db
+@inject NavigationManager Nav
+
+<h3>Stundenplan bearbeiten</h3>
+
+@* @if (isLoading)
+{
+    <p>Lade…</p>
+}
+else if (notFound)
+{
+    <div class="alert alert-warning">Eintrag nicht gefunden.</div>
+}
+else
+{
+    <div class="card p-3 mb-3">
+        <div class="mb-2">
+            <label class="form-label">Klasse</label>
+            <select class="form-select" @bind="model.KlasseId">
+                <option value="0">-- wählen --</option>
+                @foreach (var k in klassen) { <option value="@k.KlasseId">@k.Bezeichnung</option> }
+            </select>
+        </div>
+
+        <div class="mb-2">
+            <label class="form-label">Lehrer</label>
+            <select class="form-select" @bind="model.LehrerId">
+                <option value="0">-- wählen --</option>
+                @foreach (var l in lehrer) { <option value="@l.LehrerId">@l.Name</option> }
+            </select>
+        </div>
+
+        <div class="mb-2">
+            <label class="form-label">Schulzimmer</label>
+            <select class="form-select" @bind="model.SchulzimmerId">
+                <option value="0">-- wählen --</option>
+                @foreach (var r in raeume) { <option value="@r.SchulzimmerId">@r.Raum</option> }
+            </select>
+        </div>
+
+        <div class="mb-2">
+            <label class="form-label">Datum</label>
+            <input class="form-control" type="date" @bind="datumStr" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Uhrzeit</label>
+            <input class="form-control" type="time" @bind="UhrzeitStr" />
+        </div>
+
+        <div>
+            <button class="btn btn-primary" @onclick="OnSave" disabled="@isSaving">Speichern</button>
+            <button class="btn btn-secondary ms-2" @onclick="Cancel" disabled="@isSaving">Abbrechen</button>
+        </div>
+
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="text-danger mt-2">@error</div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public int id { get; set; }
+
+    Stundenplan? model;
+    List<Klasse> klassen = new();
+    List<Lehrer> lehrer = new();
+    List<Schulzimmer> raeume = new();
+    bool isLoading = true;
+    bool notFound = false;
+    bool isSaving = false;
+    string datumStr = "";
+    string uhrzeitStr = "";
+    string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Referenzdaten laden
+            klassen = await Db.Klasses.OrderBy(k => k.Bezeichnung).ToListAsync();
+            lehrer = await Db.Lehrers.OrderBy(l => l.Name).ToListAsync();
+            raeume = await Db.Schulzimmers.OrderBy(r => r.Raum).ToListAsync();
+
+            // Eintrag laden (tracked entity)
+            model = await Db.Stundenplans.FindAsync(id);
+            if (model == null)
+            {
+                notFound = true;
+                return;
+            }
+
+            datumStr = model.Datum.ToString("yyyy-MM-dd");
+            uhrzeitStr = model.Uhrzeit.ToString("HH:mm");
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    async Task OnSave()
+    {
+        if (model == null) return;
+
+        error = null;
+
+        if (model.KlasseId == 0 || model.LehrerId == 0 || model.SchulzimmerId == 0)
+        {
+            error = "Bitte Klasse, Lehrer und Raum auswählen.";
+            return;
+        }
+
+        try
+        {
+            isSaving = true;
+            model.Datum = DateOnly.Parse(datumStr);
+
+            // Beispiel für die Konvertierung von string zu DateTime (bzw. TimeOnly)
+            TimeOnly uhrzeit;
+            if (TimeOnly.TryParse(uhrzeitStr, out uhrzeit))
+            {
+                // uhrzeit kann jetzt verwendet werden
+                model.Uhrzeit = uhrzeit;
+            }
+            else
+            {
+                error = "Ungültige Uhrzeit.";
+                return;
+            }
+
+            // model kommt von FindAsync => ist bereits tracked, ansonsten Update verwenden
+            Db.Stundenplans.Update(model);
+            await Db.SaveChangesAsync();
+
+            Nav.NavigateTo("/stundenplan");
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            error = "Der Eintrag wurde zwischenzeitlich geändert. Bitte erneut öffnen.";
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    void Cancel()
+    {
+        Nav.NavigateTo("/stundenplan");
+    }
+}
+*/
